@@ -1,4 +1,4 @@
-import { Client, GatewayIntentBits, Partials, Collection, EmbedBuilder } from "discord.js";
+import { Client, GatewayIntentBits, Partials, Collection, EmbedBuilder, ChannelType } from "discord.js";
 import { logger } from "../lib/logger";
 import { registerCommands } from "./register";
 import { handleInteraction } from "./interactions";
@@ -73,6 +73,59 @@ client.on("guildMemberAdd", async (member) => {
 client.on("guildCreate", async (guild) => {
   logger.info({ guildId: guild.id, name: guild.name }, "Bot added to new guild");
   await registerCommands(client);
+
+  // Auto-setup: send guide to owner and first available channel
+  try {
+    const setupEmbed = new EmbedBuilder()
+      .setTitle("🤖 ¡Gracias por invitar al Bot!")
+      .setDescription(
+        "Hola! Soy tu bot de Discord con **IA integrada (Google Gemini)**.\n" +
+        "Aquí está la guía rápida para configurarme:"
+      )
+      .addFields(
+        {
+          name: "🎫 Paso 1 — Crear el Panel de Tickets",
+          value: "Ve al canal donde quieras el panel y escribe:\n`/panel_inteligente`\nAparecerá un menú con: Comprar, Consultas, Bypass y Booster.",
+        },
+        {
+          name: "🔑 Paso 2 — Añadir Keys",
+          value: "Escribe `/addkeys` → se abre un formulario.\nPega tus keys, una por línea:\n```7AHUY-3J32C\nIUI4H-R08QU\nCNAM2-OQVDT```",
+        },
+        {
+          name: "📋 Paso 3 — Configurar Logs",
+          value: "En tu canal privado de admins:\n`/config_logs #canal-logs`\nRecibirás notificación cada vez que se entregue una key.",
+        },
+        {
+          name: "👋 Paso 4 — Bienvenidas (opcional)",
+          value: "`/config_bienvenida #canal-bienvenida`\nEl bot saludará a cada nuevo miembro.",
+        },
+        {
+          name: "🤖 IA Disponible",
+          value: "`/developer` — Control total con IA (solo admins)\n`/bot_inteligente` — Chatear con el bot\n`/ayuda` — Ver todos los 29 comandos",
+        }
+      )
+      .setColor(0x5865f2)
+      .setTimestamp()
+      .setFooter({ text: "Inteligente Bot • Powered by Google Gemini" });
+
+    // Try to DM the owner first
+    try {
+      const owner = await guild.fetchOwner();
+      await owner.send({ embeds: [setupEmbed] });
+      logger.info({ guildId: guild.id }, "Setup guide sent to owner via DM");
+    } catch {
+      // Owner has DMs disabled — send to first available text channel
+      const channel = guild.channels.cache
+        .filter((c) => c.type === ChannelType.GuildText && c.permissionsFor(guild.members.me!)?.has("SendMessages"))
+        .first();
+      if (channel?.isTextBased()) {
+        await channel.send({ embeds: [setupEmbed] });
+        logger.info({ guildId: guild.id, channelId: channel.id }, "Setup guide sent to channel");
+      }
+    }
+  } catch (err) {
+    logger.error({ err }, "Error sending setup guide");
+  }
 });
 
 client.on("error", (err) => {
