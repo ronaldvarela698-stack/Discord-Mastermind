@@ -1,0 +1,9 @@
+{
+  "name": "inteligente-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "start.mjs",
+  "scripts": {
+    "start": "node --enable-source-maps ./start.mjs"
+  }
+}
