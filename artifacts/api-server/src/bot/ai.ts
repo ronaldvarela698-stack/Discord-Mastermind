@@ -1,14 +1,19 @@
-import OpenAI from "openai";
+import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 import { Guild } from "discord.js";
 import { logger } from "../lib/logger";
 
-const openai = new OpenAI({
-  apiKey: process.env["OPENAI_API_KEY"],
-});
+const genAI = new GoogleGenerativeAI(process.env["GEMINI_API_KEY"] ?? "");
+
+const safetySettings = [
+  { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+  { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
+  { category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT, threshold: HarmBlockThreshold.BLOCK_NONE },
+  { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_NONE },
+];
 
 export interface ConversationMessage {
-  role: "user" | "assistant" | "system";
-  content: string;
+  role: "user" | "model";
+  parts: Array<{ text: string }>;
 }
 
 const conversationHistory = new Map<string, ConversationMessage[]>();
@@ -125,69 +130,70 @@ export async function askAI(
     const history = conversationHistory.get(userId) ?? [];
     const systemPrompt = buildSystemPrompt(isAdmin, serverContext);
 
-    const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-      { role: "system", content: systemPrompt },
-      ...history.slice(-MAX_HISTORY).map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content,
-      })),
-      { role: "user", content: userMessage },
-    ];
-
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages,
-      max_tokens: 2000,
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.0-flash",
+      systemInstruction: systemPrompt,
+      safetySettings,
     });
 
-    const reply = response.choices[0]?.message?.content ?? "No pude generar una respuesta.";
-    const updated = [
+    const chat = model.startChat({
+      history: history.slice(-MAX_HISTORY),
+    });
+
+    const result = await chat.sendMessage(userMessage);
+    const reply = result.response.text();
+
+    const updated: ConversationMessage[] = [
       ...history,
-      { role: "user" as const, content: userMessage },
-      { role: "assistant" as const, content: reply },
+      { role: "user", parts: [{ text: userMessage }] },
+      { role: "model", parts: [{ text: reply }] },
     ];
     if (updated.length > MAX_HISTORY * 2) updated.splice(0, 2);
     conversationHistory.set(userId, updated);
+
     return reply;
   } catch (err: any) {
-    logger.error({ err }, "OpenAI error");
-    if (err?.status === 401) return "❌ API key de OpenAI inválida.";
+    logger.error({ err }, "Gemini AI error");
+    if (err?.message?.includes("API_KEY")) return "❌ GEMINI_API_KEY inválida o no configurada.";
     if (err?.status === 429) return "⏳ Límite de la API alcanzado. Intenta en un momento.";
-    return "❌ Error al conectar con la IA.";
+    return "❌ Error al conectar con la IA. Verifica tu GEMINI_API_KEY.";
   }
 }
 
 export async function analyzeTicketImage(imageUrl: string): Promise<string> {
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      max_tokens: 500,
-      messages: [
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: `Eres un verificador de pruebas para un servidor de Discord que ofrece bypass de Free Fire.
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.0-flash",
+      safetySettings,
+    });
+
+    const imageResponse = await fetch(imageUrl);
+    const imageBuffer = await imageResponse.arrayBuffer();
+    const base64 = Buffer.from(imageBuffer).toString("base64");
+    const mimeType = imageResponse.headers.get("content-type") ?? "image/jpeg";
+
+    const result = await model.generateContent([
+      {
+        inlineData: {
+          data: base64,
+          mimeType: mimeType as any,
+        },
+      },
+      {
+        text: `Eres un verificador de pruebas para un servidor de Discord que ofrece bypass de Free Fire.
 Analiza esta imagen y determina:
 1. ¿Es una captura de pantalla de YouTube? (canal, video, comentario, etc.)
 2. ¿Qué muestra la imagen? Descríbela brevemente.
 3. Veredicto: VÁLIDA o INVÁLIDA como prueba.
 
 Responde en español en máximo 3 líneas cortas. Sé directo.`,
-            },
-            {
-              type: "image_url",
-              image_url: { url: imageUrl, detail: "low" },
-            },
-          ],
-        },
-      ],
-    });
-    return response.choices[0]?.message?.content ?? "No se pudo analizar la imagen.";
+      },
+    ]);
+
+    return result.response.text();
   } catch (err: any) {
     logger.error({ err }, "Image analysis error");
-    return "❌ No se pudo analizar la imagen. Asegúrate de que sea una URL pública.";
+    return "❌ No se pudo analizar la imagen. Intenta de nuevo.";
   }
 }
 
