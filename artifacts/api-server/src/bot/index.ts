@@ -15,6 +15,7 @@ const client = new Client({
     GatewayIntentBits.GuildPresences,
     GatewayIntentBits.GuildModeration,
     GatewayIntentBits.GuildMessageReactions,
+    GatewayIntentBits.GuildMessageTyping,
   ],
   partials: [Partials.Channel, Partials.Message, Partials.User, Partials.Reaction],
 });
@@ -23,6 +24,11 @@ const client = new Client({
 
 client.once("clientReady", async (readyClient) => {
   logger.info({ tag: readyClient.user.tag, guilds: readyClient.guilds.cache.size }, "Bot connected to Discord");
+
+  // Print invite link so admin can add the bot easily
+  const inviteUrl = `https://discord.com/oauth2/authorize?client_id=${readyClient.user.id}&permissions=8&scope=bot%20applications.commands`;
+  logger.info({ inviteUrl }, "=== BOT INVITE LINK ===");
+
   await registerCommands(client);
 });
 
@@ -46,15 +52,9 @@ client.on("guildMemberAdd", async (member) => {
   try {
     const cfg = getConfig(member.guild.id);
     if (!cfg.welcomeChannelId) return;
-
     const channel = member.guild.channels.cache.get(cfg.welcomeChannelId);
     if (!channel?.isTextBased()) return;
-
-    const msg = (cfg.welcomeMessage ?? "👋 ¡Bienvenido/a {user} al servidor!").replace(
-      "{user}",
-      `<@${member.user.id}>`
-    );
-
+    const msg = (cfg.welcomeMessage ?? "👋 ¡Bienvenido/a {user} al servidor!").replace("{user}", `<@${member.user.id}>`);
     const embed = new EmbedBuilder()
       .setTitle(`👋 ¡Bienvenido/a, ${member.user.username}!`)
       .setDescription(msg)
@@ -63,9 +63,7 @@ client.on("guildMemberAdd", async (member) => {
         { name: "📅 Cuenta creada", value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
         { name: "👥 Miembro #", value: `${member.guild.memberCount}`, inline: true }
       )
-      .setColor(0x57f287)
-      .setTimestamp();
-
+      .setColor(0x57f287).setTimestamp();
     await channel.send({ embeds: [embed] });
   } catch (err) {
     logger.error({ err }, "Error sending welcome message");

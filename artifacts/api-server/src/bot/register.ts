@@ -11,22 +11,16 @@ export const commands = [
   new SlashCommandBuilder()
     .setName("developer")
     .setDescription("🔥 Ejecuta cualquier orden con IA (modo administrador total)")
-    .addStringOption((opt) =>
-      opt
-        .setName("orden")
-        .setDescription("¿Qué quieres que haga el bot? Puedes pedirle cualquier cosa")
-        .setRequired(true)
+    .addStringOption((o) =>
+      o.setName("orden").setDescription("¿Qué quieres que haga el bot?").setRequired(true)
     )
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
     .setName("bot_inteligente")
-    .setDescription("🤖 Habla con el bot IA — recuerda el historial de la conversación")
-    .addStringOption((opt) =>
-      opt
-        .setName("mensaje")
-        .setDescription("Escribe lo que quieras")
-        .setRequired(true)
+    .setDescription("🤖 Habla con el bot IA (recuerda historial)")
+    .addStringOption((o) =>
+      o.setName("mensaje").setDescription("Escribe lo que quieras").setRequired(true)
     ),
 
   new SlashCommandBuilder()
@@ -34,55 +28,18 @@ export const commands = [
     .setDescription("🗑️ Borra tu historial de conversación con la IA"),
 
   new SlashCommandBuilder()
-    .setName("crear_categoria")
-    .setDescription("📁 Crea una nueva categoría en el servidor")
-    .addStringOption((opt) =>
-      opt.setName("nombre").setDescription("Nombre de la categoría").setRequired(true)
-    )
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+    .setName("panel_inteligente")
+    .setDescription("🎫 Crea el panel de tickets con menú de opciones en este canal")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
-    .setName("crear_canal")
-    .setDescription("💬 Crea un canal de texto, voz o anuncio")
-    .addStringOption((opt) =>
-      opt.setName("nombre").setDescription("Nombre del canal").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt
-        .setName("tipo")
-        .setDescription("Tipo de canal")
-        .setRequired(false)
-        .addChoices(
-          { name: "Texto", value: "texto" },
-          { name: "Voz", value: "voz" },
-          { name: "Anuncio", value: "anuncio" }
-        )
-    )
-    .addStringOption((opt) =>
-      opt
-        .setName("categoria")
-        .setDescription("ID o nombre de la categoría")
-        .setRequired(false)
-    )
-    .addStringOption((opt) =>
-      opt.setName("tema").setDescription("Tema/descripción del canal").setRequired(false)
-    )
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
-
-  new SlashCommandBuilder()
-    .setName("enviar_keys")
-    .setDescription("🔑 Guarda keys para distribuir en tickets (1 por ticket)")
-    .addStringOption((opt) =>
-      opt
-        .setName("keys")
-        .setDescription("Keys separadas por coma o salto de línea")
-        .setRequired(true)
-    )
+    .setName("addkeys")
+    .setDescription("🔑 Añade keys al stock (abre formulario multi-línea)")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
     .setName("ver_keys")
-    .setDescription("📊 Ver cuántas keys quedan disponibles")
+    .setDescription("📊 Ver stock de keys disponibles")
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
@@ -91,220 +48,161 @@ export const commands = [
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   new SlashCommandBuilder()
-    .setName("ticket")
-    .setDescription("🎫 Abre un ticket de soporte / prueba de bypass"),
-
-  new SlashCommandBuilder()
     .setName("cerrar_ticket")
-    .setDescription("🔒 Cierra el ticket actual")
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+    .setDescription("🔒 Cierra el ticket actual (admin o creador)"),
 
   new SlashCommandBuilder()
     .setName("ban")
-    .setDescription("🔨 Banea a un usuario del servidor")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario a banear").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt.setName("razon").setDescription("Razón del ban").setRequired(false)
-    )
+    .setDescription("🔨 Banea a un usuario")
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(true))
+    .addStringOption((o) => o.setName("razon").setDescription("Razón").setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers),
 
   new SlashCommandBuilder()
     .setName("kick")
-    .setDescription("👢 Expulsa a un usuario del servidor")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario a expulsar").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt.setName("razon").setDescription("Razón").setRequired(false)
-    )
+    .setDescription("👢 Expulsa a un usuario")
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(true))
+    .addStringOption((o) => o.setName("razon").setDescription("Razón").setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.KickMembers),
 
   new SlashCommandBuilder()
     .setName("mute")
-    .setDescription("🔇 Silencia a un usuario temporalmente")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario a mutear").setRequired(true)
-    )
-    .addIntegerOption((opt) =>
-      opt.setName("minutos").setDescription("Duración en minutos").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt.setName("razon").setDescription("Razón").setRequired(false)
-    )
+    .setDescription("🔇 Silencia a un usuario")
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(true))
+    .addIntegerOption((o) => o.setName("minutos").setDescription("Duración en minutos").setRequired(true))
+    .addStringOption((o) => o.setName("razon").setDescription("Razón").setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
 
   new SlashCommandBuilder()
     .setName("unmute")
     .setDescription("🔊 Quita el silencio a un usuario")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario a desmutear").setRequired(true)
-    )
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
 
   new SlashCommandBuilder()
     .setName("warn")
     .setDescription("⚠️ Advierte a un usuario")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario a advertir").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt.setName("razon").setDescription("Razón de la advertencia").setRequired(true)
-    )
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(true))
+    .addStringOption((o) => o.setName("razon").setDescription("Razón").setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
 
   new SlashCommandBuilder()
     .setName("purge")
-    .setDescription("🗑️ Elimina mensajes en masa del canal")
-    .addIntegerOption((opt) =>
-      opt
-        .setName("cantidad")
-        .setDescription("Número de mensajes a borrar (1-100)")
-        .setRequired(true)
+    .setDescription("🗑️ Elimina mensajes en masa")
+    .addIntegerOption((o) =>
+      o.setName("cantidad").setDescription("Número (1-100)").setRequired(true)
     )
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
 
   new SlashCommandBuilder()
     .setName("anuncio")
-    .setDescription("📢 Envía un anuncio embed a un canal")
-    .addStringOption((opt) =>
-      opt.setName("mensaje").setDescription("Contenido del anuncio").setRequired(true)
-    )
-    .addChannelOption((opt) =>
-      opt.setName("canal").setDescription("Canal de destino").setRequired(false)
-    )
-    .addStringOption((opt) =>
-      opt.setName("titulo").setDescription("Título del anuncio").setRequired(false)
-    )
+    .setDescription("📢 Envía un anuncio embed")
+    .addStringOption((o) => o.setName("mensaje").setDescription("Contenido").setRequired(true))
+    .addChannelOption((o) => o.setName("canal").setDescription("Canal destino").setRequired(false))
+    .addStringOption((o) => o.setName("titulo").setDescription("Título").setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
 
   new SlashCommandBuilder()
     .setName("config_bienvenida")
     .setDescription("👋 Configura el canal y mensaje de bienvenida")
-    .addChannelOption((opt) =>
-      opt.setName("canal").setDescription("Canal de bienvenida").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt
-        .setName("mensaje")
-        .setDescription("Mensaje de bienvenida (usa {user} para mencionar al nuevo)")
-        .setRequired(false)
+    .addChannelOption((o) => o.setName("canal").setDescription("Canal de bienvenida").setRequired(true))
+    .addStringOption((o) =>
+      o.setName("mensaje").setDescription("Mensaje (usa {user})").setRequired(false)
     )
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
   new SlashCommandBuilder()
     .setName("config_logs")
     .setDescription("📋 Configura el canal de logs de moderación")
-    .addChannelOption((opt) =>
-      opt.setName("canal").setDescription("Canal donde enviar los logs").setRequired(true)
-    )
+    .addChannelOption((o) => o.setName("canal").setDescription("Canal de logs").setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
   new SlashCommandBuilder()
+    .setName("crear_categoria")
+    .setDescription("📁 Crea una nueva categoría")
+    .addStringOption((o) => o.setName("nombre").setDescription("Nombre").setRequired(true))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+
+  new SlashCommandBuilder()
+    .setName("crear_canal")
+    .setDescription("💬 Crea un canal")
+    .addStringOption((o) => o.setName("nombre").setDescription("Nombre").setRequired(true))
+    .addStringOption((o) =>
+      o
+        .setName("tipo")
+        .setDescription("Tipo")
+        .setRequired(false)
+        .addChoices(
+          { name: "Texto", value: "texto" },
+          { name: "Voz", value: "voz" },
+          { name: "Anuncio", value: "anuncio" }
+        )
+    )
+    .addStringOption((o) => o.setName("categoria").setDescription("ID/nombre de categoría").setRequired(false))
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+
+  new SlashCommandBuilder()
     .setName("info_servidor")
-    .setDescription("📊 Muestra información detallada del servidor"),
+    .setDescription("📊 Muestra información del servidor"),
 
   new SlashCommandBuilder()
     .setName("info_usuario")
     .setDescription("👤 Muestra información de un usuario")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario a consultar").setRequired(false)
-    ),
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(false)),
 
   new SlashCommandBuilder()
     .setName("dar_rol")
     .setDescription("🎭 Asigna un rol a un usuario")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario").setRequired(true)
-    )
-    .addRoleOption((opt) =>
-      opt.setName("rol").setDescription("Rol a asignar").setRequired(true)
-    )
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(true))
+    .addRoleOption((o) => o.setName("rol").setDescription("Rol").setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles),
 
   new SlashCommandBuilder()
     .setName("quitar_rol")
     .setDescription("🎭 Quita un rol a un usuario")
-    .addUserOption((opt) =>
-      opt.setName("usuario").setDescription("Usuario").setRequired(true)
-    )
-    .addRoleOption((opt) =>
-      opt.setName("rol").setDescription("Rol a quitar").setRequired(true)
-    )
+    .addUserOption((o) => o.setName("usuario").setDescription("Usuario").setRequired(true))
+    .addRoleOption((o) => o.setName("rol").setDescription("Rol").setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles),
 
   new SlashCommandBuilder()
     .setName("embed")
-    .setDescription("✨ Crea un mensaje embed personalizado en el canal actual")
-    .addStringOption((opt) =>
-      opt.setName("titulo").setDescription("Título del embed").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt.setName("descripcion").setDescription("Descripción del embed").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt.setName("color").setDescription("Color hex (ej: #ff0000)").setRequired(false)
-    )
-    .addStringOption((opt) =>
-      opt.setName("footer").setDescription("Texto del footer").setRequired(false)
-    )
+    .setDescription("✨ Crea un embed personalizado")
+    .addStringOption((o) => o.setName("titulo").setDescription("Título").setRequired(true))
+    .addStringOption((o) => o.setName("descripcion").setDescription("Descripción").setRequired(true))
+    .addStringOption((o) => o.setName("color").setDescription("Color hex").setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
 
   new SlashCommandBuilder()
     .setName("slowmode")
-    .setDescription("⏱️ Establece el modo lento en el canal actual")
-    .addIntegerOption((opt) =>
-      opt
-        .setName("segundos")
-        .setDescription("Segundos entre mensajes (0 para desactivar)")
-        .setRequired(true)
-    )
+    .setDescription("⏱️ Modo lento en el canal")
+    .addIntegerOption((o) => o.setName("segundos").setDescription("Segundos (0=off)").setRequired(true))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
 
   new SlashCommandBuilder()
     .setName("sorteo")
-    .setDescription("🎉 Realiza un sorteo en el canal actual")
-    .addStringOption((opt) =>
-      opt.setName("premio").setDescription("¿Qué se sorteará?").setRequired(true)
-    )
-    .addIntegerOption((opt) =>
-      opt.setName("minutos").setDescription("Duración en minutos").setRequired(true)
-    )
-    .addIntegerOption((opt) =>
-      opt
-        .setName("ganadores")
-        .setDescription("Número de ganadores (default: 1)")
-        .setRequired(false)
-    )
+    .setDescription("🎉 Realiza un sorteo")
+    .addStringOption((o) => o.setName("premio").setDescription("Premio").setRequired(true))
+    .addIntegerOption((o) => o.setName("minutos").setDescription("Duración en minutos").setRequired(true))
+    .addIntegerOption((o) => o.setName("ganadores").setDescription("Número de ganadores").setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages),
+
+  new SlashCommandBuilder()
+    .setName("poll")
+    .setDescription("📊 Crea una encuesta")
+    .addStringOption((o) => o.setName("pregunta").setDescription("Pregunta").setRequired(true))
+    .addStringOption((o) =>
+      o.setName("opciones").setDescription("Opciones separadas por |").setRequired(false)
+    ),
 
   new SlashCommandBuilder()
     .setName("recordatorio")
     .setDescription("⏰ Programa un recordatorio")
-    .addStringOption((opt) =>
-      opt.setName("mensaje").setDescription("Mensaje del recordatorio").setRequired(true)
-    )
-    .addIntegerOption((opt) =>
-      opt.setName("minutos").setDescription("En cuántos minutos").setRequired(true)
-    ),
-
-  new SlashCommandBuilder()
-    .setName("poll")
-    .setDescription("📊 Crea una encuesta con reacciones")
-    .addStringOption((opt) =>
-      opt.setName("pregunta").setDescription("Pregunta de la encuesta").setRequired(true)
-    )
-    .addStringOption((opt) =>
-      opt
-        .setName("opciones")
-        .setDescription("Opciones separadas por | (ej: Sí | No | Tal vez)")
-        .setRequired(false)
-    ),
+    .addStringOption((o) => o.setName("mensaje").setDescription("Mensaje").setRequired(true))
+    .addIntegerOption((o) => o.setName("minutos").setDescription("En cuántos minutos").setRequired(true)),
 
   new SlashCommandBuilder()
     .setName("ayuda")
-    .setDescription("📚 Muestra todos los comandos disponibles"),
+    .setDescription("📚 Lista todos los comandos disponibles"),
 ];
 
 export async function registerCommands(client: Client) {
@@ -320,7 +218,7 @@ export async function registerCommands(client: Client) {
       await rest.put(Routes.applicationGuildCommands(client.user.id, guildId), {
         body: commandData,
       });
-      logger.info({ guildId, count: commandData.length }, "Commands registered");
+      logger.info({ guildId, count: commandData.length }, "Slash commands registered");
     } catch (err) {
       logger.error({ err, guildId }, "Failed to register commands");
     }

@@ -31,9 +31,10 @@ Eres el ASISTENTE PERSONAL DEL ADMINISTRADOR. Tienes capacidades especiales:
 - Puedes enviar mensajes y embeds a cualquier canal
 - Puedes gestionar keys y tickets
 - Puedes configurar el servidor según las instrucciones del admin
-- Cuando el admin te pide hacer algo en el servidor, SIEMPRE responde con un JSON action block ADEMÁS de tu texto normal.
 
-FORMATO DE ACCIÓN (úsalo cuando el admin pida hacer algo en el servidor):
+Cuando el admin te pide hacer algo en el servidor, responde con un JSON action block además de tu texto normal.
+
+FORMATO DE ACCIÓN:
 Si necesitas ejecutar UNA acción:
 \`\`\`action
 {"action": "nombre_accion", "params": {...}}
@@ -64,9 +65,7 @@ Acciones disponibles:
 - rename_channel: {channel_id, name}
 - set_channel_topic: {channel_id, topic}
 - pin_message: {channel_id, message_id}
-- set_server_name: {name}
-
-Si no estás seguro del ID de un canal o usuario, menciona que necesitas el ID exacto.`
+- set_server_name: {name}`
     : "";
 
   const serverCtx = serverContext
@@ -123,9 +122,7 @@ export async function askAI(
   serverContext?: ServerContext
 ): Promise<string> {
   try {
-    const historyKey = userId;
-    const history = conversationHistory.get(historyKey) ?? [];
-
+    const history = conversationHistory.get(userId) ?? [];
     const systemPrompt = buildSystemPrompt(isAdmin, serverContext);
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
@@ -141,28 +138,56 @@ export async function askAI(
       model: "gpt-4o",
       messages,
       max_tokens: 2000,
-      temperature: 0.8,
     });
 
-    const assistantReply =
-      response.choices[0]?.message?.content ?? "No pude generar una respuesta.";
-
-    const updatedHistory: ConversationMessage[] = [
+    const reply = response.choices[0]?.message?.content ?? "No pude generar una respuesta.";
+    const updated = [
       ...history,
-      { role: "user", content: userMessage },
-      { role: "assistant", content: assistantReply },
+      { role: "user" as const, content: userMessage },
+      { role: "assistant" as const, content: reply },
     ];
-    if (updatedHistory.length > MAX_HISTORY * 2) {
-      updatedHistory.splice(0, 2);
-    }
-    conversationHistory.set(historyKey, updatedHistory);
-
-    return assistantReply;
+    if (updated.length > MAX_HISTORY * 2) updated.splice(0, 2);
+    conversationHistory.set(userId, updated);
+    return reply;
   } catch (err: any) {
     logger.error({ err }, "OpenAI error");
-    if (err?.status === 401) return "❌ API key de OpenAI inválida. Verifica tu clave en los secretos.";
+    if (err?.status === 401) return "❌ API key de OpenAI inválida.";
     if (err?.status === 429) return "⏳ Límite de la API alcanzado. Intenta en un momento.";
-    return "❌ Error al conectar con la IA. Intenta de nuevo.";
+    return "❌ Error al conectar con la IA.";
+  }
+}
+
+export async function analyzeTicketImage(imageUrl: string): Promise<string> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o",
+      max_tokens: 500,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Eres un verificador de pruebas para un servidor de Discord que ofrece bypass de Free Fire.
+Analiza esta imagen y determina:
+1. ¿Es una captura de pantalla de YouTube? (canal, video, comentario, etc.)
+2. ¿Qué muestra la imagen? Descríbela brevemente.
+3. Veredicto: VÁLIDA o INVÁLIDA como prueba.
+
+Responde en español en máximo 3 líneas cortas. Sé directo.`,
+            },
+            {
+              type: "image_url",
+              image_url: { url: imageUrl, detail: "low" },
+            },
+          ],
+        },
+      ],
+    });
+    return response.choices[0]?.message?.content ?? "No se pudo analizar la imagen.";
+  } catch (err: any) {
+    logger.error({ err }, "Image analysis error");
+    return "❌ No se pudo analizar la imagen. Asegúrate de que sea una URL pública.";
   }
 }
 
@@ -173,23 +198,20 @@ export interface ParsedActions {
 export function parseAIActions(response: string): ParsedActions | null {
   try {
     const multiMatch = response.match(/```actions\s*([\s\S]*?)```/);
-    if (multiMatch && multiMatch[1]) {
+    if (multiMatch?.[1]) {
       const parsed = JSON.parse(multiMatch[1].trim());
       if (Array.isArray(parsed)) return { actions: parsed };
     }
-
     const singleMatch = response.match(/```action\s*([\s\S]*?)```/);
-    if (singleMatch && singleMatch[1]) {
+    if (singleMatch?.[1]) {
       const parsed = JSON.parse(singleMatch[1].trim());
       if (parsed.action) return { actions: [parsed] };
     }
-
     const jsonMatch = response.match(/\{[\s\S]*?"action"[\s\S]*?\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       if (parsed.action) return { actions: [parsed] };
     }
-
     return null;
   } catch {
     return null;
