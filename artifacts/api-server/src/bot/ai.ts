@@ -4,6 +4,42 @@ import { logger } from "../lib/logger";
 
 const genAI = new GoogleGenerativeAI(process.env["GEMINI_API_KEY"] ?? "");
 
+// Per-user cooldown: minimum 4 seconds between AI requests
+const lastRequestTime = new Map<string, number>();
+const COOLDOWN_MS = 4000;
+
+function checkCooldown(userId: string): number {
+  const last = lastRequestTime.get(userId) ?? 0;
+  const elapsed = Date.now() - last;
+  return elapsed < COOLDOWN_MS ? COOLDOWN_MS - elapsed : 0;
+}
+
+function markRequest(userId: string) {
+  lastRequestTime.set(userId, Date.now());
+}
+
+async function sleep(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      const isRateLimit = err?.status === 429 || err?.message?.includes("429") || err?.message?.toLowerCase().includes("quota") || err?.message?.toLowerCase().includes("rate");
+      if (isRateLimit && attempt < maxRetries) {
+        const wait = (attempt + 1) * 3000; // 3s, 6s, 9s
+        logger.warn({ attempt, wait }, "Gemini rate limit, retrying...");
+        await sleep(wait);
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error("Max retries exceeded");
+}
+
 const safetySettings = [
   { category: HarmCategory.HARM_CATEGORY_HARASSMENT, threshold: HarmBlockThreshold.BLOCK_NONE },
   { category: HarmCategory.HARM_CATEGORY_HATE_SPEECH, threshold: HarmBlockThreshold.BLOCK_NONE },
@@ -126,6 +162,13 @@ export async function askAI(
   isAdmin: boolean,
   serverContext?: ServerContext
 ): Promise<string> {
+  // Check cooldown
+  const wait = checkCooldown(userId);
+  if (wait > 0) {
+    const secs = Math.ceil(wait / 1000);
+    return `⏳ Espera **${secs} segundo${secs !== 1 ? "s" : ""}** antes de volver a preguntar.`;
+  }
+
   try {
     const history = conversationHistory.get(userId) ?? [];
     const systemPrompt = buildSystemPrompt(isAdmin, serverContext);
@@ -136,12 +179,12 @@ export async function askAI(
       safetySettings,
     });
 
-    const chat = model.startChat({
-      history: history.slice(-MAX_HISTORY),
-    });
+    const chat = model.startChat({ history: history.slice(-MAX_HISTORY) });
 
-    const result = await chat.sendMessage(userMessage);
+    const result = await withRetry(() => chat.sendMessage(userMessage));
     const reply = result.response.text();
+
+    markRequest(userId);
 
     const updated: ConversationMessage[] = [
       ...history,
@@ -155,8 +198,9 @@ export async function askAI(
   } catch (err: any) {
     logger.error({ err }, "Gemini AI error");
     if (err?.message?.includes("API_KEY")) return "❌ GEMINI_API_KEY inválida o no configurada.";
-    if (err?.status === 429) return "⏳ Límite de la API alcanzado. Intenta en un momento.";
-    return "❌ Error al conectar con la IA. Verifica tu GEMINI_API_KEY.";
+    if (err?.status === 429 || err?.message?.includes("429"))
+      return "⏳ La IA está muy ocupada ahora mismo. Espera 30 segundos e intenta de nuevo.";
+    return "❌ Error al conectar con la IA. Intenta de nuevo en un momento.";
   }
 }
 
